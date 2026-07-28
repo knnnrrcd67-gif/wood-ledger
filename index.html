@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>今日记账小助手 · 原木手账</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+</script>
+<style>
+/* ====== 原木风 CSS 变量 ====== */
+:root{
+  --wood-bg:#F5E6D3;
+  --wood-mid:#DEB887;
+  --wood-dark:#C8A27A;
+  --wood-border:#D4B896;
+  --cream:#FFF8F0;
+  --cream-card:#FFFBF5;
+  --brown-text:#5D4E37;
+  --brown-sub:#8B7355;
+  --brown-light:#A89078;
+  --green-soft:#A8D5A8;
+  --green-light:#D4EDDA;
+  --green-bright:#6BCB77;
+  --yellow-soft:#FFF3CD;
+  --yellow-border:#E6C94D;
+  --red-soft:#F5C5C5;
+  --pink-soft:#FFD1D1;
+  --shadow-card:0 2px 12px rgba(139,115,85,0.10);
+  --shadow-elevated:0 4px 20px rgba(139,115,85,0.15);
+  --radius-card:16px;
+  --radius-btn:12px;
+  --radius-chip:20px;
+  --nav-height:72px;
+  --safe-top:env(safe-area-inset-top,20px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  height:100%;overflow:hidden;
+  font-family:'Nunito','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  background:var(--cream);
+  color:var(--brown-text);
+  -webkit-font-smoothing:antialiased;
+}
+body{
+  display:flex;flex-direction:column;
+  max-width:428px;margin:0 auto;
+  background:
+    repeating-linear-gradient(0deg,transparent 0,transparent 40px,rgba(200,162,122,0.03) 40px,rgba(200,162,122,0.03) 41px),
+    radial-gradient(ellipse at 50% 0%,var(--cream-card) 0%,var(--cream) 60%,var(--wood-bg) 100%);
+  box-shadow:0 0 40px rgba(139,115,85,0.08);
+}
+
+/* ====== 主内容区（可滚动） ====== */
+#mainContent{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:var(--safe-top) 16px calc(var(--nav-height) + var(--safe-bottom) + 8px) 16px;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+#mainContent::-webkit-scrollbar{width:0;}
+
+/* ====== 页面视图 ====== */
+.page{display:none;animation:pageIn 0.3s ease;}
+.page.active{display:block;}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ====== 跳动动效 ====== */
+@keyframes bounce-icon{0%,100%{transform:translateY(0) scale(1);}40%{transform:translateY(-5px) scale(1.1);}70%{transform:translateY(-2px) scale(1.04);}}
+@keyframes bounce-btn{0%,100%{transform:scale(1);}40%{transform:scale(1.08);}70%{transform:scale(0.97);}}
+@keyframes float-card{0%,100%{transform:translateY(0);box-shadow:var(--shadow-card);}50%{transform:translateY(-3px);box-shadow:var(--shadow-elevated);}}
+@keyframes pulse-alert{0%,100%{transform:scale(1);}50%{transform:scale(1.015);}}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes rotateIcon{0%{transform:rotate(0);}25%{transform:rotate(-8deg);}75%{transform:rotate(8deg);}100%{transform:rotate(0);}}
+@keyframes numberRoll{0%{opacity:0;transform:translateY(6px);}100%{opacity:1;transform:translateY(0);}}
+.number-roll{animation:numberRoll 0.4s ease;}
+
+/* ====== 顶部欢迎区 ====== */
+.welcome-card{
+  background:linear-gradient(135deg,var(--wood-bg) 0%,var(--cream-card) 50%,var(--wood-bg) 100%);
+  border:1.5px solid var(--wood-border);
+  border-radius:var(--radius-card);
+  padding:18px 16px;
+  box-shadow:var(--shadow-card);
+  margin-bottom:12px;
+  position:relative;overflow:hidden;
+}
+.welcome-card::after{
+  content:'';position:absolute;
+  top:-20px;right:-20px;width:70px;height:70px;
+  background:radial-gradient(circle,var(--green-light) 0%,transparent 70%);
+  border-radius:50%;opacity:0.6;
+}
+.welcome-card h2{font-size:22px;font-weight:800;margin-bottom:2px;position:relative;z-index:1;}
+.welcome-card p{font-size:13px;color:var(--brown-sub);position:relative;z-index:1;}
+.welcome-meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;position:relative;z-index:1;}
+.welcome-meta .date-tag{
+  background:var(--cream-card);border:1px solid var(--wood-border);
+  border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;
+  display:flex;align-items:center;gap:5px;
+}
+.welcome-meta .weather-tag{font-size:13px;color:var(--brown-sub);display:flex;align-items:center;gap:4px;}
+.saving-mini{width:100%;margin-top:8px;}
+.saving-mini-label{font-size:11px;color:var(--brown-sub);display:flex;justify-content:space-between;margin-bottom:3px;}
+.saving-mini-bar{height:8px;background:var(--cream);border-radius:8px;overflow:hidden;border:1px solid var(--wood-border);}
+.saving-mini-fill{height:100%;background:linear-gradient(90deg,var(--green-soft),var(--green-bright));border-radius:8px;transition:width 0.8s ease;}
+
+/* ====== 核心数据卡片（3列） ====== */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.stat-card{
+  background:var(--cream-card);border:1.5px solid var(--wood-border);
+  border-radius:var(--radius-card);padding:14px 8px;
+  text-align:center;box-shadow:var(--shadow-card);
+  transition:all 0.3s ease;
+}
+.stat-card:active{animation:float-card 0.4s ease;}
+.stat-card .s-icon{font-size:26px;display:block;margin-bottom:4px;transition:transform 0.3s;}
+.stat-card:active .s-icon{animation:bounce-icon 0.5s ease;}
+.stat-card .s-label{font-size:11px;color:var(--brown-sub);margin-bottom:3px;white-space:nowrap;}
+.stat-card .s-amount{font-size:18px;font-weight:800;font-family:'Nunito',sans-serif;white-space:nowrap;}
+.stat-card.income .s-amount{color:#4CAF50;}
+.stat-card.expense .s-amount{color:#E67E22;}
+.stat-card.saving .s-amount{color:#8D6E63;}
+.stat-card .s-sub{font-size:10px;color:var(--brown-sub);}
+
+/* ====== 区块卡片 ====== */
+.section-card{
+  background:var(--cream-card);border:1.5px solid var(--wood-border);
+  border-radius:var(--radius-card);padding:16px;margin-bottom:12px;
+  box-shadow:var(--shadow-card);
+}
+.section-card .sec-title{font-size:17px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.section-card .sec-title .t-icon{font-size:20px;}
+
+/* ====== 表单 ====== */
+.mob-form{display:flex;flex-direction:column;gap:10px;}
+.mob-field{display:flex;flex-direction:column;gap:4px;}
+.mob-field label{font-size:13px;font-weight:700;color:var(--brown-sub);}
+.mob-field input,.mob-field select,.mob-field textarea{
+  border:1.5px solid var(--wood-border);border-radius:var(--radius-btn);
+  padding:10px 12px;font-size:15px;min-height:44px;
+  background:var(--cream);color:var(--brown-text);
+  font-family:inherit;-webkit-appearance:none;appearance:none;
+  transition:border-color 0.2s;width:100%;
+}
+.mob-field input:focus,.mob-field select:focus,.mob-field textarea:focus{
+  outline:none;border-color:var(--green-soft);
+  box-shadow:0 0 0 3px rgba(168,213,168,0.25);
+}
+.mob-field textarea{resize:vertical;min-height:44px;}
+.mob-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* 分类图标按钮 */
+.cat-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.cat-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:7px 12px;border-radius:var(--radius-chip);
+  border:1.5px solid var(--wood-border);background:var(--cream);
+  font-size:13px;font-weight:700;cursor:pointer;
+  transition:all 0.2s;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.cat-chip:active{transform:scale(0.95);}
+.cat-chip.active{
+  background:var(--green-soft);border-color:var(--green-soft);
+  color:#fff;animation:bounce-icon 0.4s ease;
+}
+
+/* 按钮 */
+.btn-main{
+  background:linear-gradient(135deg,var(--wood-dark),var(--wood-mid));
+  color:#fff;border:none;border-radius:var(--radius-btn);
+  padding:14px 24px;font-size:16px;font-weight:800;cursor:pointer;
+  width:100%;min-height:50px;
+  transition:all 0.2s;box-shadow:0 3px 10px rgba(200,162,122,0.3);
+  font-family:inherit;-webkit-tap-highlight-color:transparent;
+}
+.btn-main:active{animation:bounce-btn 0.4s ease;transform:scale(0.97);}
+.btn-second{
+  background:var(--cream);color:var(--brown-text);
+  border:1.5px solid var(--wood-border);border-radius:var(--radius-btn);
+  padding:12px 20px;font-size:14px;font-weight:700;cursor:pointer;
+  min-height:44px;transition:all 0.2s;font-family:inherit;
+}
+.btn-second:active{transform:scale(0.96);background:var(--wood-bg);}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn-main{flex:1;}
+
+/* 导入区 */
+.import-zone{
+  border:2px dashed var(--wood-border);border-radius:var(--radius-card);
+  padding:24px 16px;text-align:center;background:var(--cream);
+  transition:all 0.3s;
+}
+.import-zone.dragover{background:var(--green-light);border-color:var(--green-soft);}
+.import-zone .u-icon{font-size:36px;display:block;margin-bottom:6px;}
+.import-zone p{font-size:13px;color:var(--brown-sub);margin-bottom:10px;}
+.rule-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center;}
+.rule-tag{
+  background:var(--yellow-soft);border:1px solid var(--yellow-border);
+  border-radius:10px;padding:5px 10px;font-size:11px;color:var(--brown-text);
+}
+
+/* ====== 台账表格（移动端优化） ====== */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius-card);}
+table.ledger{width:100%;border-collapse:collapse;font-size:11px;min-width:640px;}
+table.ledger th{
+  background:var(--wood-bg);color:var(--brown-text);
+  padding:8px 6px;text-align:left;font-weight:800;
+  border-bottom:2px solid var(--wood-border);white-space:nowrap;
+  position:sticky;top:0;z-index:1;
+}
+table.ledger td{
+  padding:8px 6px;border-bottom:1px solid var(--wood-bg);
+  background:var(--cream-card);white-space:nowrap;
+}
+table.ledger tr:active td{background:var(--wood-bg);}
+table.ledger tr.pending td{background:var(--yellow-soft);}
+.amount-plus{color:#4CAF50;font-weight:700;}
+.amount-minus{color:#E67E22;font-weight:700;}
+.amount-save{color:#8D6E63;font-weight:700;}
+.src-wechat{color:#07C160;font-weight:700;font-size:10px;}
+.src-alipay{color:#1677FF;font-weight:700;font-size:10px;}
+.src-manual{color:var(--brown-sub);font-size:10px;}
+
+/* 筛选栏 */
+.filter-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.filter-row select,.filter-row input{
+  border:1.5px solid var(--wood-border);border-radius:8px;
+  padding:7px 8px;font-size:12px;background:var(--cream);
+  color:var(--brown-text);font-family:inherit;min-height:36px;
+  flex:1;min-width:60px;
+}
+
+/* ====== 图表容器 ====== */
+.chart-wrap{
+  background:var(--cream);border:1px solid var(--wood-border);
+  border-radius:var(--radius-card);padding:12px;margin-bottom:10px;
+}
+.chart-wrap h4{font-size:14px;font-weight:800;margin-bottom:8px;color:var(--brown-text);}
+.chart-wrap canvas{max-height:220px;width:100%!important;}
+
+/* ====== 月度统计 ====== */
+.monthly-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.month-stat{
+  background:var(--cream);border:1px solid var(--wood-border);
+  border-radius:var(--radius-card);padding:12px;text-align:center;
+}
+.month-stat .ms-label{font-size:11px;color:var(--brown-sub);margin-bottom:3px;}
+.month-stat .ms-value{font-size:20px;font-weight:800;}
+.month-stat .ms-value.green{color:#4CAF50;}
+.month-stat .ms-value.orange{color:#E67E22;}
+.month-stat .ms-value.brown{color:#8D6E63;}
+.month-stat .ms-value.dark{color:#795548;}
+
+/* ====== 储蓄目标 ====== */
+.goal-ring-wrap{display:flex;align-items:center;justify-content:center;padding:16px;gap:20px;}
+.goal-info{text-align:left;}
+.goal-info .gi-big{font-size:28px;font-weight:800;color:var(--brown-text);}
+.goal-info .gi-label{font-size:12px;color:var(--brown-sub);margin-top:4px;}
+.goal-info .gi-diff{font-size:14px;color:#E67E22;margin-top:4px;}
+
+/* ====== 待确认提醒 ====== */
+.pending-alert{
+  background:var(--yellow-soft);border:2px solid var(--yellow-border);
+  border-radius:var(--radius-card);padding:12px 14px;
+  display:flex;align-items:center;gap:8px;margin-top:12px;
+  animation:pulse-alert 2s ease infinite;
+}
+.pending-alert .pa-icon{font-size:22px;animation:rotateIcon 0.8s ease infinite;}
+.pending-alert .pa-text{font-size:13px;color:#8B6914;flex:1;}
+.pending-alert .pa-count{font-weight:800;font-size:18px;color:#8B6914;}
+
+/* ====== 底部导航栏 ====== */
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:428px;
+  background:linear-gradient(0deg,var(--cream-card) 0%,rgba(255,251,245,0.97) 100%);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-top:1px solid var(--wood-border);
+  display:flex;justify-content:space-around;align-items:center;
+  padding:6px 4px calc(6px + var(--safe-bottom));
+  z-index:100;box-shadow:0 -2px 12px rgba(139,115,85,0.06);
+}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:4px 6px;cursor:pointer;border-radius:12px;
+  transition:all 0.2s;font-size:10px;color:var(--brown-sub);
+  font-weight:600;flex:1;text-align:center;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.nav-item .ni-icon{font-size:20px;transition:transform 0.2s;}
+.nav-item:active{transform:scale(0.92);}
+.nav-item:active .ni-icon{animation:bounce-icon 0.4s ease;}
+.nav-item.active{
+  color:var(--brown-text);font-weight:800;
+  background:var(--wood-bg);
+}
+.nav-item.active .ni-icon{animation:bounce-icon 0.4s ease;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:calc(var(--nav-height) + var(--safe-bottom) + 10px);
+  left:50%;transform:translateX(-50%);z-index:999;
+  background:var(--wood-dark);color:#fff;padding:10px 20px;
+  border-radius:24px;font-size:13px;font-weight:700;
+  box-shadow:0 4px 16px rgba(0,0,0,0.15);
+  opacity:0;transition:all 0.3s;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-8px);}
+.toast.good{background:#4CAF50;}
+.toast.warn{background:#E6B800;color:#3D2B00;}
+.toast.err{background:#E74C3C;}
+
+/* 周期切换按钮 */
+.period-switch{display:flex;gap:6px;margin-bottom:8px;}
+.period-switch .ps-btn{
+  padding:6px 14px;border-radius:var(--radius-chip);
+  border:1.5px solid var(--wood-border);background:var(--cream);
+  font-size:12px;font-weight:700;cursor:pointer;
+  transition:all 0.2s;font-family:inherit;min-height:34px;
+}
+.period-switch .ps-btn.active{background:var(--wood-mid);color:#fff;border-color:var(--wood-mid);}
+
+/* 每日账单分组 */
+.day-group{margin-bottom:12px;}
+.day-group .dg-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;background:var(--wood-bg);
+  border-radius:var(--radius-card) var(--radius-card) 0 0;
+  border:1px solid var(--wood-border);border-bottom:none;
+  font-weight:800;font-size:13px;
+}
+.day-group .dg-body{
+  border:1px solid var(--wood-border);border-top:none;
+  border-radius:0 0 var(--radius-card) var(--radius-card);
+  overflow:hidden;
+}
+.day-item{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;
+  border-bottom:1px solid var(--wood-bg);font-size:13px;
+  transition:background 0.2s;
+}
+.day-item:last-child{border-bottom:none;}
+.day-item:active{background:var(--wood-bg);}
+.day-item .di-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+.day-item .di-info{flex:1;min-width:0;}
+.day-item .di-info .di-top{display:flex;justify-content:space-between;align-items:center;}
+.day-item .di-cat{font-size:12px;color:var(--brown-sub);}
+.day-item .di-amt{font-weight:800;font-size:15px;white-space:nowrap;}
+.day-item .di-meta{font-size:11px;color:var(--brown-light);display:flex;gap:8px;}
+
+/* 收入列表排序 */
+.sort-bar{display:flex;gap:8px;margin-bottom:8px;font-size:12px;}
+.sort-bar span{color:var(--brown-sub);}
+.sort-bar b{color:var(--brown-text);}
+
+/* 空状态 */
+.empty-state{text-align:center;padding:40px 20px;color:var(--brown-sub);font-size:14px;}
+.empty-state .es-icon{font-size:40px;display:block;margin-bottom:8px;}
+
+/* 导入结果 */
+.import-result{
+  margin-top:10px;padding:12px;border-radius:var(--radius-card);
+  background:var(--green-light);border:1px solid var(--green-soft);
+  font-size:13px;line-height:1.8;
+}
+</style>
+</head>
+<body>
+
+<!-- ====== 主内容滚动区 ====== -->
+<div id="mainContent">
+
+  <!-- ========== 首页概览 ========== -->
+  <div class="page active" id="page-home">
+    <!-- 欢迎区 -->
+    <div class="welcome-card">
+      <h2>📓 今日记账小助手</h2>
+      <p>记录每一天收入、消费、储蓄 🌿</p>
+      <div class="welcome-meta">
+        <div class="date-tag"><span id="homeDate">📅 加载中</span></div>
+        <div class="weather-tag" id="homeWeather">☀️ 晴朗好心情</div>
+      </div>
+      <div class="saving-mini">
+        <div class="saving-mini-label"><span>🐷 本月储蓄进度</span><span id="homeSavingPct">0%</span></div>
+        <div class="saving-mini-bar"><div class="saving-mini-fill" id="homeSavingBar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- 核心数据 -->
+    <div class="stats-row">
+      <div class="stat-card income">
+        <span class="s-icon">💰</span><div class="s-label">今日收入</div>
+        <div class="s-amount" id="homeIncome">¥0.00</div>
+        <div class="s-sub" id="homeIncomeCt">0笔</div>
+      </div>
+      <div class="stat-card expense">
+        <span class="s-icon">🛒</span><div class="s-label">今日消费</div>
+        <div class="s-amount" id="homeExpense">¥0.00</div>
+        <div class="s-sub" id="homeExpenseCt">0笔</div>
+      </div>
+      <div class="stat-card saving">
+        <span class="s-icon">🐷</span><div class="s-label">今日储蓄</div>
+        <div class="s-amount" id="homeSaving">¥0.00</div>
+        <div class="s-sub" id="homeSavingCt">0笔</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-bottom:12px;font-size:14px;color:var(--brown-sub);">
+      今日净结余 = <b id="homeNet" style="font-size:16px;">¥0.00</b>
+    </div>
+
+    <!-- 快速记账 -->
+    <div class="section-card" id="quickFormCard">
+      <div class="sec-title"><span class="t-icon">✏️</span> 快速记账</div>
+      <div class="mob-form">
+        <div class="mob-row">
+          <div class="mob-field">
+            <label>💰 金额 *</label>
+            <input type="number" id="fAmount" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+          </div>
+          <div class="mob-field">
+            <label>🕐 时间</label>
+            <input type="datetime-local" id="fDatetime">
+          </div>
+        </div>
+        <div class="mob-field">
+          <label>📍 地点 *</label>
+          <select id="fLocation" onchange="toggleCustomLoc()">
+            <option value="家里">🏠 家里</option><option value="公司">🏢 公司</option>
+            <option value="超市">🛒 超市</option><option value="餐厅">🍽️ 餐厅</option>
+            <option value="网购平台">📦 网购平台</option>
+            <option value="自定义">✏️ 自定义...</option>
+          </select>
+        </div>
+        <div class="mob-field" id="fLocCustomWrap" style="display:none;">
+          <input type="text" id="fLocCustom" placeholder="输入地点名称">
+        </div>
+        <div class="mob-row">
+          <div class="mob-field">
+            <label>📋 大类 *</label>
+            <select id="fType" onchange="updateSubCats()">
+              <option value="收入">💰 收入</option>
+              <option value="消费支出">🛒 消费支���</option>
+              <option value="储蓄转账">🐷 储蓄转账</option>
+            </select>
+          </div>
+          <div class="mob-field">
+            <label>🏷️ 分类 *</label>
+            <select id="fSubCat"></select>
+          </div>
+        </div>
+        <div class="mob-field">
+          <label>💳 支付方式 *</label>
+          <select id="fPayment">
+            <option value="微信">💚 微信</option><option value="支付宝">💙 支付宝</option>
+            <option value="现金">💵 现金</option><option value="银行卡">🏦 银行卡</option>
+          </select>
+        </div>
+        <div class="mob-field">
+          <label>📝 备注</label>
+          <textarea id="fNote" placeholder="今天也有好好记账哦！" rows="2"></textarea>
+        </div>
+        <button class="btn-main" onclick="addRecord()">➕ 添加一笔账单</button>
+      </div>
+    </div>
+
+    <!-- 待确认提醒 -->
+    <div class="pending-alert" id="pendingAlert" style="display:none;">
+      <span class="pa-icon">⚠️</span>
+      <span class="pa-text">待确认分类 <span class="pa-count" id="pendCt">0</span> 笔</span>
+      <button class="btn-second" style="padding:6px 12px;font-size:12px;min-height:32px;" onclick="switchPage('daily')">去复核 →</button>
+    </div>
+  </div>
+
+  <!-- ========== 每日账单 ========== -->
+  <div class="page" id="page-daily">
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">📅</span> 每日账单</div>
+      <div style="text-align:center;margin-bottom:10px;font-size:14px;color:var(--brown-sub);">
+        共 <b id="dailyTotal" style="font-size:16px;">0</b> 条记录
+      </div>
+      <div class="filter-row">
+        <input type="date" id="dfStart" placeholder="开始" style="flex:2;">
+        <input type="date" id="dfEnd" placeholder="结束" style="flex:2;">
+        <select id="dfType" style="flex:1;" onchange="renderDaily()">
+          <option value="">全部</option><option value="收入">💰</option>
+          <option value="消费支出">🛒</option><option value="储蓄转账">🐷</option>
+        </select>
+        <button class="btn-second" style="min-height:36px;padding:6px 10px;font-size:12px;" onclick="renderDaily()">🔍</button>
+      </div>
+      <div id="dailyList"></div>
+    </div>
+  </div>
+
+  <!-- ========== 月度收支 ========== -->
+  <div class="page" id="page-monthly">
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">📊</span> 月度收支</div>
+      <div class="monthly-grid">
+        <div class="month-stat"><div class="ms-label">💰 本月收入</div><div class="ms-value green" id="moIncome">¥0</div></div>
+        <div class="month-stat"><div class="ms-label">🛒 本月消费</div><div class="ms-value orange" id="moExpense">¥0</div></div>
+        <div class="month-stat"><div class="ms-label">🐷 本月储蓄</div><div class="ms-value brown" id="moSaving">¥0</div></div>
+        <div class="month-stat"><div class="ms-label">📊 本月结余</div><div class="ms-value dark" id="moNet">¥0</div></div>
+      </div>
+      <div class="chart-wrap"><h4>🥧 消费分类占比</h4><canvas id="pieChart"></canvas></div>
+      <div class="chart-wrap"><h4>📅 每日消费柱状图</h4><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ========== 趋势曲线 ========== -->
+  <div class="page" id="page-trend">
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">📈</span> 趋势曲线</div>
+      <div class="period-switch">
+        <button class="ps-btn active" onclick="switchPeriod(7,this)">📅 近7天</button>
+        <button class="ps-btn" onclick="switchPeriod(30,this)">📅 近30天</button>
+      </div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ========== 储蓄目标 ========== -->
+  <div class="page" id="page-goal">
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">💎</span> 储蓄目标</div>
+      <div class="goal-ring-wrap">
+        <canvas id="goalRing" width="140" height="140"></canvas>
+        <div class="goal-info">
+          <div class="gi-label">🎯 本月目标</div>
+          <div class="gi-big" id="goalTarget">¥5,000</div>
+          <div class="gi-label">🐷 已储蓄</div>
+          <div class="gi-big" style="color:#8D6E63;" id="goalSaved">¥0</div>
+          <div class="gi-diff" id="goalDiff">还差 ¥5,000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 账单导入 ========== -->
+  <div class="page" id="page-import">
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">📁</span> 账单导入</div>
+      <p style="font-size:13px;color:var(--brown-sub);margin-bottom:10px;">上传微信/支付宝CSV流水文件，自动识别收支分类 ✨</p>
+      <div class="import-zone" id="importZone">
+        <span class="u-icon">📂</span>
+        <p>点击或拖拽CSV文件<br>支持微信账单 / 支付宝交易流水</p>
+        <input type="file" id="csvInput" accept=".csv" style="display:none;">
+        <button class="btn-main" onclick="document.getElementById('csvInput').click()" style="max-width:240px;margin:0 auto;">📤 上传账单文件</button>
+        <button class="btn-second" onclick="loadSample()" style="margin-top:8px;">🧪 加载示例账单测试</button>
+      </div>
+      <div class="rule-list">
+        <span class="rule-tag">🍜 外卖奶茶餐厅→餐饮</span>
+        <span class="rule-tag">🚗 打车地铁公交→交通</span>
+        <span class="rule-tag">🏠 电费水费房租→住房</span>
+        <span class="rule-tag">🎮 影院游戏旅游→娱乐</span>
+        <span class="rule-tag">🧧 红包礼金→人情</span>
+        <span class="rule-tag">💰 工资收款→收入</span>
+        <span class="rule-tag">🐷 基金理财→储蓄</span>
+        <span class="rule-tag">❓ 未知→待确认</span>
+      </div>
+      <div id="importResult"></div>
+    </div>
+    <div class="section-card">
+      <div class="sec-title"><span class="t-icon">📖</span> 导出说明</div>
+      <div style="font-size:12px;line-height:1.8;color:var(--brown-text);">
+        <b>💚 微信</b>：我→服务→钱包→账单→常见问题→下载账单→用于个人对账→填写邮箱→下载CSV<br>
+        <b>💙 支付宝</b>：我的→账单→···→开具收支证明→交易明细→填写邮箱→下载CSV
+      </div>
+    </div>
+  </div>
+
+</div><!-- /mainContent -->
+
+<!-- ====== 底部导航栏 ====== -->
+<nav class="bottom-nav">
+  <div class="nav-item active" data-page="home" onclick="switchPage('home')">
+    <span class="ni-icon">🏠</span>首页
+  </div>
+  <div class="nav-item" data-page="daily" onclick="switchPage('daily')">
+    <span class="ni-icon">📅</span>账单
+  </div>
+  <div class="nav-item" data-page="monthly" onclick="switchPage('monthly')">
+    <span class="ni-icon">📊</span>月度
+  </div>
+  <div class="nav-item" data-page="trend" onclick="switchPage('trend')">
+    <span class="ni-icon">📈</span>趋势
+  </div>
+  <div class="nav-item" data-page="goal" onclick="switchPage('goal')">
+    <span class="ni-icon">💎</span>储蓄
+  </div>
+  <div class="nav-item" data-page="import" onclick="switchPage('import')">
+    <span class="ni-icon">📁</span>导入
+  </div>
+</nav>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 全局数据管理 ======
+const STORAGE_KEY='woodLedger_mobile_v1';
+const SAVING_GOAL=5000;
+let currentPeriod=7;
+
+const CATEGORIES={
+  '收入':[
+    {name:'工资',icon:'💵'},{name:'兼职收入',icon:'💼'},
+    {name:'红包奖金',icon:'🧧'},{name:'理财收益',icon:'📈'},{name:'其他收入',icon:'💰'}
+  ],
+  '消费支出':[
+    {name:'餐饮',icon:'🍜'},{name:'交通',icon:'🚗'},{name:'住房',icon:'🏠'},
+    {name:'日用百货',icon:'🛍️'},{name:'服饰美妆',icon:'👗'},{name:'医疗健康',icon:'💊'},
+    {name:'学习教育',icon:'📚'},{name:'娱乐休闲',icon:'🎮'},{name:'人情往来',icon:'🧧'},
+    {name:'数码家电',icon:'📱'},{name:'宠物开销',icon:'🐱'},{name:'其他消费',icon:'📦'}
+  ],
+  '储蓄转账':[
+    {name:'活期存款',icon:'🏦'},{name:'定期储蓄',icon:'🔐'},{name:'基金理财',icon:'📊'},
+    {name:'零钱理财',icon:'🐷'},{name:'存钱目标账户',icon:'🎯'},{name:'账户互转',icon:'🔄'}
+  ]
+};
+
+const KEYWORDS=[
+  {k:['外卖','美团','饿了么','肯德基','麦当劳','奶茶','餐厅','面馆','生鲜','超市食品','咖啡','星巴克','瑞幸','早餐','午餐','晚餐','夜宵','烧烤','火锅','小吃','便利店'],cat:'消费支出',sub:'餐饮'},
+  {k:['打车','滴滴','地铁','公交','加油站','单车','哈啰','骑行','高铁','火车','飞机','停车','过路费','ETC','加油','曹操出行','T3出行'],cat:'消费支出',sub:'交通'},
+  {k:['电费','水费','燃气','房租','物业','宽带','天然气','水电'],cat:'消费支出',sub:'住房'},
+  {k:['影院','电影','游戏','Steam','酒店','旅游','门票','KTV','剧本杀','密室','游乐场','演唱会','演出'],cat:'消费支出',sub:'娱乐休闲'},
+  {k:['转账红包','礼金','份子钱','礼'],cat:'消费支出',sub:'人情往来'},
+  {k:['淘宝','京东','拼多多','天猫','超市','日用品','纸巾','洗衣','清洁','沐浴露','洗发水'],cat:'消费支出',sub:'日用百货'},
+  {k:['服装','衣服','鞋','包','化妆品','护肤','美妆','ZARA','优衣库','H&M'],cat:'消费支出',sub:'服饰美妆'},
+  {k:['药','医院','诊所','挂号','体检','牙科','眼镜','医药'],cat:'消费支出',sub:'医疗健康'},
+  {k:['书','课程','培训','学费','考试','教育','网课','知识付费'],cat:'消费支出',sub:'学习教育'},
+  {k:['手机','电脑','相机','耳机','充电','数码','家电','电视','冰箱','洗衣机'],cat:'消费支出',sub:'数码家电'},
+  {k:['宠物','狗粮','猫粮','兽医','猫','狗'],cat:'消费支出',sub:'宠物开销'},
+  {k:['工资','薪资','工资薪金','转账收款','红包入账','收款','退款','返现','报销'],cat:'收入',sub:'工资'},
+  {k:['基金','理财','买入','转出','赎回','存款','定期','余额宝','零钱通','买入基金','转入余额宝'],cat:'储蓄转账',sub:'基金理财'},
+  {k:['利息','分红','理财收益','收益入账'],cat:'收入',sub:'理财收益'}
+];
+
+// ====== 工具函数 ======
+function L(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[];}catch(e){return[];}}
+function S(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}
+function P2(n){return String(n).padStart(2,'0');}
+function FMT(d){var y=d.getFullYear(),m=P2(d.getMonth()+1),da=P2(d.getDate()),h=P2(d.getHours()),mi=P2(d.getMinutes());return y+'-'+m+'-'+da+' '+h+':'+mi;}
+function WD(s){var a=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];return a[new Date(s).getDay()];}
+function MON(s){var d=new Date(s);return d.getFullYear()+'-'+P2(d.getMonth()+1);}
+function FM(n){return '¥'+Number(n).toFixed(2);}
+function CI(type,sub){var cs=CATEGORIES[type]||[];for(var i=0;i<cs.length;i++)if(cs[i].name===sub)return cs[i].icon;return '📝';}
+function T(msg,cls){var e=document.getElementById('toast');e.textContent=msg;e.className='toast show '+(cls||'');setTimeout(function(){e.className='toast '+(cls||'');},2200);}
+
+// 数字滚动
+function animNum(el,target){
+  var s=0,tN=parseFloat(String(target).replace(/[^0-9.-]/g,''))||0,d=500,st=null;
+  function step(ts){if(!st)st=ts;var p=Math.min((ts-st)/d,1);el.textContent='¥'+((s+(tN-s)*p).toFixed(2));if(p<1)requestAnimationFrame(step);else el.textContent='¥'+tN.toFixed(2);}
+  requestAnimationFrame(step);
+}
+
+// ====== 页面切换 ======
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  var pg=document.getElementById('page-'+name);
+  if(pg)pg.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.toggle('active',n.dataset.page===name);});
+  document.getElementById('mainContent').scrollTop=0;
+  if(name==='home')renderHome();
+  if(name==='daily')renderDaily();
+  if(name==='monthly')renderMonthly();
+  if(name==='trend')renderTrend();
+  if(name==='goal')renderGoal();
+}
+
+// ====== 表单 ======
+function fillNow(){
+  var d=new Date(),o=d.getTimezoneOffset()*60000;
+  document.getElementById('fDatetime').value=new Date(d.getTime()-o).toISOString().slice(0,16);
+}
+function toggleCustomLoc(){
+  document.getElementById('fLocCustomWrap').style.display=document.getElementById('fLocation').value==='自定义'?'block':'none';
+}
+function updateSubCats(){
+  var t=document.getElementById('fType').value,sel=document.getElementById('fSubCat');
+  sel.innerHTML='';
+  (CATEGORIES[t]||[]).forEach(function(c){var o=document.createElement('option');o.value=c.name;o.textContent=c.icon+' '+c.name;sel.appendChild(o);});
+}
+function addRecord(){
+  var amt=parseFloat(document.getElementById('fAmount').value);
+  var dt=document.getElementById('fDatetime').value;
+  var loc=document.getElementById('fLocation').value;
+  if(loc==='自定义')loc=document.getElementById('fLocCustom').value||'未知';
+  var type=document.getElementById('fType').value;
+  var sub=document.getElementById('fSubCat').value;
+  var pay=document.getElementById('fPayment').value;
+  var note=document.getElementById('fNote').value;
+  if(!amt||amt<=0){T('请输入有效金额 ⚠️','warn');return;}
+  if(!dt){T('请选择时间 ⚠️','warn');return;}
+  if(!loc){T('请选择地点 ⚠️','warn');return;}
+  var fd=dt.replace('T',' ');
+  var rec={id:'r'+Date.now()+Math.floor(Math.random()*1000),amount:amt.toFixed(2),datetime:fd,date:fd.split(' ')[0],weekday:WD(fd),month:MON(fd),location:loc,type:type,subCategory:sub,payment:pay,source:'手动录入',note:note||'',pending:false};
+  var data=L();data.push(rec);S(data);
+  T(CI(type,sub)+' 添加成功！今天也有好好记账哦～','good');
+  document.getElementById('fAmount').value='';document.getElementById('fNote').value='';fillNow();
+  renderHome();
+}
+function deleteRec(id){
+  if(!confirm('删除这笔账单？'))return;
+  var data=L();data=data.filter(function(r){return r.id!==id;});S(data);
+  T('已删除 🗑️','warn');renderHome();renderDaily();renderMonthly();renderTrend();renderGoal();
+}
+
+// ====== 首页渲染 ======
+function renderHome(){
+  var data=L(),today=new Date().toISOString().slice(0,10);
+  var tr=data.filter(function(r){return r.date===today;});
+  var inc=0,exp=0,sav=0,ic=0,ec=0,sc=0;
+  tr.forEach(function(r){var a=parseFloat(r.amount);if(r.type==='收入'){inc+=a;ic++;}else if(r.type==='消费支出'){exp+=a;ec++;}else{sav+=a;sc++;}});
+  var net=inc-exp-sav;
+  animNum(document.getElementById('homeIncome'),inc);
+  animNum(document.getElementById('homeExpense'),exp);
+  animNum(document.getElementById('homeSaving'),sav);
+  document.getElementById('homeNet').textContent=FM(net);
+  document.getElementById('homeIncomeCt').textContent=ic+'笔';
+  document.getElementById('homeExpenseCt').textContent=ec+'笔';
+  document.getElementById('homeSavingCt').textContent=sc+'笔';
+
+  var now=new Date();
+  document.getElementById('homeDate').textContent='📅 '+today+' '+WD(today);
+  var ws=['☀️ 晴朗好心情','🌤️ 多云微暖','🌧️ 小雨清凉','⛅ 阴天也开心'];
+  document.getElementById('homeWeather').textContent=ws[now.getDate()%ws.length];
+
+  var tm=now.getFullYear()+'-'+P2(now.getMonth()+1);
+  var ms=data.filter(function(r){return r.month===tm&&r.type==='储蓄转账';}).reduce(function(s,r){return s+parseFloat(r.amount);},0);
+  var pct=Math.min((ms/SAVING_GOAL)*100,100);
+  document.getElementById('homeSavingBar').style.width=pct+'%';
+  document.getElementById('homeSavingPct').textContent=pct.toFixed(0)+'%';
+
+  var pend=data.filter(function(r){return r.pending;}).length;
+  var pa=document.getElementById('pendingAlert');
+  pa.style.display=pend>0?'flex':'none';
+  document.getElementById('pendCt').textContent=pend;
+}
+
+// ====== 每日账单渲染 ======
+function renderDaily(){
+  var data=L();
+  var s=document.getElementById('dfStart').value,e=document.getElementById('dfEnd').value;
+  var t=document.getElementById('dfType').value;
+  data=data.filter(function(r){
+    if(s&&r.date<s)return false;if(e&&r.date>e)return false;
+    if(t&&r.type!==t)return false;return true;
+  });
+  document.getElementById('dailyTotal').textContent=data.length;
+  data.sort(function(a,b){return b.datetime.localeCompare(a.datetime);});
+
+  var groups={};
+  data.forEach(function(r){
+    if(!groups[r.date])groups[r.date]=[];
+    groups[r.date].push(r);
+  });
+  var dates=Object.keys(groups).sort().reverse();
+
+  var html='';
+  dates.forEach(function(d){
+    var items=groups[d];
+    var dInc=0,dExp=0;
+    items.forEach(function(r){var a=parseFloat(r.amount);if(r.type==='收入')dInc+=a;else if(r.type==='消费支出')dExp+=a;});
+    html+='<div class="day-group">';
+    html+='<div class="dg-header"><span>📅 '+d+' '+WD(d)+'</span><span style="font-size:12px;">💰+'+FM(dInc)+' 🛒-'+FM(dExp)+'</span></div>';
+    html+='<div class="dg-body">';
+    items.forEach(function(r){
+      var icon=CI(r.type,r.subCategory);
+      var amtCls=r.type==='收入'?'amount-plus':(r.type==='储蓄转账'?'amount-save':'amount-minus');
+      var pre=r.type==='收入'?'+':'-';
+      var srcCls=r.source==='微信导入'?'src-wechat':(r.source==='支付宝导入'?'src-alipay':'src-manual');
+      html+='<div class="day-item'+(r.pending?' pending':'')+'" onclick="deleteRec(\''+r.id+'\')">';
+      html+='<div class="di-icon">'+icon+'</div>';
+      html+='<div class="di-info"><div class="di-top"><span>'+r.subCategory+'</span><span class="di-amt '+amtCls+'">'+pre+FM(r.amount)+'</span></div>';
+      html+='<div class="di-meta"><span>🕐'+r.datetime.slice(11,16)+'</span><span>📍'+(r.location||'—')+'</span><span class="'+srcCls+'">'+(r.source==='微信导入'?'微信':(r.source==='支付宝导入'?'支付宝':'手动'))+'</span>'+(r.pending?' <span style="color:#E6B800;">⚠️</span>':'')+'</div></div>';
+      html+='</div>';
+    });
+    html+='</div></div>';
+  });
+  document.getElementById('dailyList').innerHTML=html||'<div class="empty-state"><span class="es-icon">📭</span>还没有账单记录～</div>';
+}
+
+// ====== 月度统计 ======
+let pieChartInst,barChartInst;
+function renderMonthly(){
+  var data=L(),now=new Date(),tm=now.getFullYear()+'-'+P2(now.getMonth()+1);
+  var md=data.filter(function(r){return r.month===tm;});
+  var inc=0,exp=0,sav=0;
+  md.forEach(function(r){var a=parseFloat(r.amount);if(r.type==='收入')inc+=a;else if(r.type==='消费支出')exp+=a;else sav+=a;});
+  document.getElementById('moIncome').textContent=FM(inc);
+  document.getElementById('moExpense').textContent=FM(exp);
+  document.getElementById('moSaving').textContent=FM(sav);
+  document.getElementById('moNet').textContent=FM(inc-exp-sav);
+
+  // 饼图
+  var catData={};
+  md.filter(function(r){return r.type==='消费支出';}).forEach(function(r){
+    var k=r.subCategory||'其他';catData[k]=(catData[k]||0)+parseFloat(r.amount);
+  });
+  var cl=Object.keys(catData),cv=cl.map(function(k){return catData[k];});
+  var colors=['#FF6B6B','#4ECDC4','#FFE66D','#95E1D3','#FCBAD3','#AA96DA','#F8B195','#A8D5A8','#FFB7B2','#C9B1D6','#FCD5CE','#B5EAD7'];
+
+  if(pieChartInst)pieChartInst.destroy();
+  var ctx=document.getElementById('pieChart');
+  if(ctx&&cl.length>0){
+    pieChartInst=new Chart(ctx,{type:'doughnut',data:{labels:cl,datasets:[{data:cv,backgroundColor:colors.slice(0,cl.length)}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8}}}}});
+  }
+
+  // 柱状图
+  var dailyExp={};
+  md.filter(function(r){return r.type==='消费支出';}).forEach(function(r){dailyExp[r.date]=(dailyExp[r.date]||0)+parseFloat(r.amount);});
+  var dd=Object.keys(dailyExp).sort(),dv=dd.map(function(d){return dailyExp[d];});
+
+  if(barChartInst)barChartInst.destroy();
+  var ctx2=document.getElementById('barChart');
+  if(ctx2&&dd.length>0){
+    barChartInst=new Chart(ctx2,{type:'bar',data:{labels:dd,datasets:[{label:'消费',data:dv,backgroundColor:'#DEB887',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+  }
+}
+
+// ====== 趋势曲线 ======
+let trendChartInst;
+function switchPeriod(days,btn){
+  currentPeriod=days;
+  document.querySelectorAll('.ps-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  renderTrend();
+}
+function renderTrend(){
+  var data=L(),now=new Date();
+  var labels=[],incomes=[],expenses=[];
+  for(var i=currentPeriod-1;i>=0;i--){
+    var d=new Date(now);d.setDate(d.getDate()-i);
+    var ds=d.toISOString().slice(0,10);
+    labels.push(ds.slice(5));
+    var inc=0,exp=0;
+    data.filter(function(r){return r.date===ds;}).forEach(function(r){var a=parseFloat(r.amount);if(r.type==='收入')inc+=a;else if(r.type==='消费支出')exp+=a;});
+    incomes.push(inc);expenses.push(exp);
+  }
+  if(trendChartInst)trendChartInst.destroy();
+  var ctx=document.getElementById('trendChart');
+  if(ctx){
+    trendChartInst=new Chart(ctx,{type:'line',data:{labels:labels,datasets:[
+      {label:'收入',data:incomes,borderColor:'#4CAF50',backgroundColor:'rgba(76,175,80,0.08)',tension:0.35,fill:true,pointRadius:3,pointBackgroundColor:'#4CAF50'},
+      {label:'消费',data:expenses,borderColor:'#E67E22',backgroundColor:'rgba(230,126,34,0.08)',tension:0.35,fill:true,pointRadius:3,pointBackgroundColor:'#E67E22'}
+    ]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{font:{size:10},usePointStyle:true,boxWidth:6}}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+  }
+}
+
+// ====== 储蓄目标环形图 ======
+function renderGoal(){
+  var data=L(),now=new Date(),tm=now.getFullYear()+'-'+P2(now.getMonth()+1);
+  var saved=data.filter(function(r){return r.month===tm&&r.type==='储蓄转账';}).reduce(function(s,r){return s+parseFloat(r.amount);},0);
+  var pct=Math.min(saved/SAVING_GOAL,1),diff=Math.max(SAVING_GOAL-saved,0);
+  document.getElementById('goalSaved').textContent=FM(saved);
+  document.getElementById('goalDiff').textContent=diff>0?'还差 '+FM(diff):'🎉 已达成！';
+
+  var canvas=document.getElementById('goalRing');
+  if(!canvas)return;
+  var ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,140,140);
+  var cx=70,cy=70,r=55,lw=14;
+  // 背景环
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#F5E6D3';ctx.lineWidth=lw;ctx.stroke();
+  // 进度环
+  ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*pct);ctx.strokeStyle='#A8D5A8';ctx.lineWidth=lw;ctx.lineCap='round';ctx.stroke();
+  // 中心文字
+  ctx.fillStyle='#5D4E37';ctx.font='bold 22px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText((pct*100).toFixed(0)+'%',cx,cy);
+  ctx.font='10px Nunito,sans-serif';ctx.fillStyle='#8B7355';
+  ctx.fillText('完成率',cx,cy+18);
+}
+
+// ====== CSV 导入 ======
+function loadSample(){
+  var csv='交易时间,交易类型,交易对方,商品,金额,收/支,支付方式,当前状态,交易单号\n';
+  csv+='2026-07-28 08:30:00,商户消费,麦当劳,早餐套餐,18.50,支出,零钱,支付成功,WX001\n';
+  csv+='2026-07-28 09:15:00,商户消费,星巴克,拿铁咖啡,32.00,支出,零钱,支付成功,WX002\n';
+  csv+='2026-07-28 12:00:00,商户消费,美团外卖,午餐外卖,28.80,支出,零钱,支付成功,WX003\n';
+  csv+='2026-07-28 14:00:00,商户消费,滴滴出行,打车上班,15.60,支出,零钱,支付成功,WX004\n';
+  csv+='2026-07-28 18:30:00,商户消费,永辉超市,生鲜蔬菜,56.30,支出,零钱,支付成功,WX005\n';
+  csv+='2026-07-28 20:00:00,转账,张三,转账红包,200.00,收入,零钱,转账收款,WX006\n';
+  csv+='2026-07-28 21:00:00,理财,余额宝,理财买入转出,1000.00,不计收支,余额宝,转账成功,WX007\n';
+  csv+='2026-07-28 22:00:00,商户消费,未知商户,神秘消费,50.00,支出,零钱,支付成功,WX008\n';
+  processCSV(csv,'微信导入');
+}
+
+function detectSource(text){
+  var t=text.toLowerCase().replace(/\s/g,'');
+  if(t.includes('交易单号')||t.includes('微信'))return '微信导入';
+  if(t.includes('交易号')||t.includes('商家订单号')||t.includes('支付宝'))return '支付宝导入';
+  return '微信导入';
+}
+
+function parseCSV(text){
+  var lines=text.split(/\r?\n/),result=[];
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].trim();if(!line)continue;
+    var fields=[],inq=false,cur='';
+    for(var j=0;j<line.length;j++){
+      var ch=line[j];
+      if(ch==='"'){inq=!inq;continue;}
+      if(ch===','&&!inq){fields.push(cur.trim());cur='';continue;}
+      cur+=ch;
+    }
+    fields.push(cur.trim());
+    if(fields.length>0)result.push(fields);
+  }
+  return result;
+}
+
+function smartClassify(merchant,note,isIncome){
+  var text=(merchant+' '+note).toLowerCase();
+  for(var i=0;i<KEYWORDS.length;i++){
+    var rule=KEYWORDS[i];
+    for(var j=0;j<rule.k.length;j++){
+      if(text.includes(rule.k[j].toLowerCase())){
+        if(rule.cat==='收入'&&isIncome)return{cat:'收入',sub:rule.sub,pending:false};
+        if(rule.cat==='储蓄转账')return{cat:'储蓄转账',sub:rule.sub,pending:false};
+        if(rule.cat==='消费支出'&&!isIncome)return{cat:'消费支出',sub:rule.sub,pending:false};
+      }
+    }
+  }
+  if(isIncome)return{cat:'收入',sub:'其他收入',pending:false};
+  return{cat:'消费支出',sub:'其他消费',pending:true};
+}
+
+function processCSV(text,sourceLabel){
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  var rows=parseCSV(text);
+  var records=[],dataStart=false;
+
+  for(var i=0;i<rows.length;i++){
+    var row=rows[i];
+    if(row[0]==='交易时间'||(row[0]&&row[0].includes('交易时间'))){dataStart=true;continue;}
+    if(row[0]==='汇总'||(row[0]&&row[0].includes('汇总'))){dataStart=true;continue;}
+    if(row[0]==='交易号'||(row[0]&&row[0].includes('交易号'))){dataStart=true;continue;}
+    if(!dataStart)continue;
+    if(row.length<6)continue;
+    if(!row[0]||row[0]==='')continue;
+
+    var dt,merchant,product,amountStr,direction,payMethod,txnId;
+    if(sourceLabel==='微信导入'){
+      dt=row[0];merchant=row[2]||'';product=row[3]||'';amountStr=row[4]||'0';
+      direction=row[5]||'';payMethod=row[6]||'微信';txnId=row[8]||'';
+    }else{
+      dt=row[4]||row[2]||'';merchant=row[5]||'';product=row[6]||'';
+      amountStr=row[7]||'0';direction=row[8]||'';txnId=row[0]||'';payMethod='支付宝';
+    }
+    if(dt.includes('汇总')||amountStr.includes('共'))continue;
+    var amount=parseFloat(String(amountStr).replace(/[¥￥,]/g,''));
+    if(isNaN(amount))continue;
+
+    var isIncome=direction.includes('收')||direction.includes('收入');
+    var type,cr;
+    if(direction.includes('不计收支')){
+      cr=smartClassify(merchant,product,false);
+      type='储蓄转账';cr.cat='储蓄转账';cr.sub='账户互转';
+    }else if(isIncome){
+      cr=smartClassify(merchant,product,true);type='收入';
+    }else{
+      cr=smartClassify(merchant,product,false);type=cr.cat;
+    }
+
+    var payment=sourceLabel==='微信导入'?(payMethod.includes('银行卡')?'银行卡':'微信'):'支付宝';
+
+    records.push({
+      id:(sourceLabel==='微信导入'?'wx':'al')+'_'+(txnId||Date.now()+'_'+i),
+      datetime:dt,date:dt.split(' ')[0]||dt,weekday:WD(dt),month:MON(dt),
+      location:'',type:type,subCategory:cr.sub,amount:amount.toFixed(2),
+      payment:payment,source:sourceLabel,note:(merchant+' '+product).trim(),
+      pending:cr.pending,txnKey:txnId||(dt+'_'+amount)
+    });
+  }
+
+  if(records.length===0){T('未能识别数据，请检查CSV格式 ⚠️','warn');return;}
+
+  var existing=L(),existKeys={};
+  existing.forEach(function(r){var k=r.txnKey||(r.date+'_'+r.amount+'_'+r.note);existKeys[k]=true;});
+  var unique=[],dups=0;
+  records.forEach(function(r){var k=r.txnKey||(r.date+'_'+r.amount+'_'+r.note);if(existKeys[k]){dups++;}else{unique.push(r);existKeys[k]=true;}});
+
+  var data=L();data=data.concat(unique);S(data);
+
+  var pendCt=records.filter(function(r){return r.pending;}).length;
+  var html='<div class="import-result">✅ <b>导入完成！</b><br>';
+  html+='📥 来源：<b>'+sourceLabel+'</b><br>';
+  html+='📊 解析：<b>'+records.length+'</b> 条<br>';
+  html+='✅ 新增：<b>'+unique.length+'</b> 条<br>';
+  if(dups>0)html+='🚫 重复跳过：<b>'+dups+'</b> 条<br>';
+  html+='⚠️ 待确认：<b>'+pendCt+'</b> 条</div>';
+  document.getElementById('importResult').innerHTML=html;
+  T('导入成功！新增'+unique.length+'条 🎉','good');
+  renderHome();
+}
+
+function handleFile(file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var text=e.target.result,src=detectSource(text);
+    processCSV(text,src);
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+// ====== 事件绑定 ======
+document.addEventListener('DOMContentLoaded',function(){
+  fillNow();updateSubCats();
+
+  // CSV拖拽
+  var iz=document.getElementById('importZone');
+  iz.addEventListener('dragover',function(e){e.preventDefault();iz.classList.add('dragover');});
+  iz.addEventListener('dragleave',function(){iz.classList.remove('dragover');});
+  iz.addEventListener('drop',function(e){e.preventDefault();iz.classList.remove('dragover');if(e.dataTransfer.files.length>0)handleFile(e.dataTransfer.files[0]);});
+  document.getElementById('csvInput').addEventListener('change',function(e){if(e.target.files.length>0)handleFile(e.target.files[0]);});
+
+  // 从零开始，清除旧版示例数据（仅首次运行）
+  var oldData=L();
+  var cleaned=oldData.filter(function(r){return !r.id||!r.id.startsWith('s');});
+  if(cleaned.length!==oldData.length)S(cleaned);
+
+  renderHome();
+});
+
+// 防止双击缩放
+document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
+</script>
+</body>
+</html>
